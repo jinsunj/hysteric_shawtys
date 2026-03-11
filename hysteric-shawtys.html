@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Hysteric Shawtys</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #1a0010;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+    font-family: sans-serif;
+  }
+  #phone {
+    position: relative;
+    width: min(390px, 100vw);
+    height: min(844px, 100dvh);
+    overflow: hidden;
+  }
+  #scene-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    display: block;
+  }
+  #scene-img.fade { animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  #btn-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .choice-btn {
+    position: absolute;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+  }
+  .choice-btn img { width: 100%; height: 100%; display: block; }
+  .choice-btn.text-btn {
+    background: rgba(255,20,147,0.85);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 10px 20px;
+    letter-spacing: 0.05em;
+    box-shadow: 0 2px 12px rgba(255,20,147,0.5);
+    transition: transform 0.1s;
+  }
+  .choice-btn.text-btn:active { transform: scale(0.96); }
+  #tap-hint {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.45);
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    pointer-events: none;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
+  #ending-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  #ending-overlay.show { opacity: 1; pointer-events: all; }
+  #ending-title {
+    color: #ff69b4;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-align: center;
+    padding: 0 24px;
+    text-shadow: 0 0 20px rgba(255,105,180,0.8);
+  }
+  #restart-btn {
+    background: #ff1493;
+    color: #fff;
+    border: none;
+    border-radius: 24px;
+    padding: 12px 32px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    box-shadow: 0 0 24px rgba(255,20,147,0.6);
+  }
+</style>
+</head>
+<body>
+<div id="phone">
+  <img id="scene-img" src="" alt="">
+  <div id="btn-layer"></div>
+  <div id="tap-hint">tap to continue</div>
+  <div id="ending-overlay">
+    <div id="ending-title"></div>
+    <button id="restart-btn" onclick="goToScene('start')">↩ play again</button>
+  </div>
+</div>
+
+<script>
+// 이미지 파일들이 HTML 파일과 같은 폴더에 있으면 됨!
+
+const SCENES = {
+
+  'start': {
+    img: 'start.png',
+    buttons: [
+      { imgSrc: 'start_bt.png', label: 'START', x: '28%', y: '72%', w: '44%', h: '8%', next: 'background01' },
+    ],
+  },
+  'background01': { img: 'background01.png', tap: 'alarm' },
+  'alarm': { img: '알림.png', tap: 'app_logo' },
+  'app_logo': { img: 'app_logo.png', tap: 'app' },
+
+  'app': { img: 'app.png', tap: 'app_01' },
+  'app_01': {
+    img: 'app_01.png',
+    buttons: [
+      { imgSrc: 'like.png', label: 'LIKE', x: '8%', y: '83%', w: '38%', h: '8%', next: 'app_02' },
+      { label: 'PASS', x: '54%', y: '83%', w: '38%', h: '8%', next: 'badend1' },
+    ],
+  },
+  'app_02': { img: 'app_02.png', tap: 'app_03' },
+  'app_03': { img: 'app_03.png', tap: 'app_04' },
+  'app_04': { img: 'app_04.png', tap: 'app_05' },
+  'app_05': { img: 'app_05.png', tap: 'loading' },
+  'loading': { img: 'loading.png', tap: 'chat_01' },
+
+  'badend1': { img: 'badend1.png', ending: '차단됨 💔' },
+
+  'chat_01': { img: 'chat_01.png', tap: 'chat_02' },
+  'chat_02': { img: 'chat_02.png', tap: 'chat_03' },
+  'chat_03': {
+    img: 'chat_03.png',
+    buttons: [
+      { imgSrc: 'chat_03_a.png', label: "what's ur type?", x: '5%', y: '72%', w: '45%', h: '10%', next: 'chat_03_a_1' },
+      { imgSrc: 'chat_03_b.png', label: 'ur my type too', x: '50%', y: '72%', w: '45%', h: '10%', next: 'chat_03_b_1' },
+    ],
+  },
+
+  // 분기 A
+  'chat_03_a_1': { img: 'chat_03_a_1.png', tap: 'chat_03_a_2' },
+  'chat_03_a_2': {
+    img: 'chat_03_a_2.png',
+    buttons: [
+      { imgSrc: 'a_a.png', label: 'i can do that', x: '5%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_a' },
+      { imgSrc: 'a_b.png', label: "that's kinda toxic lol", x: '50%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_b' },
+    ],
+  },
+  'chat_03_a_2_a': { img: 'chat_03_a_2_a.png', tap: 'chat_03_a_2_a1' },
+  'chat_03_a_2_a1': {
+    img: 'chat_03_a_2_a1.png',
+    buttons: [
+      { imgSrc: 'a_ab_a.png', label: 'drop the addy', x: '5%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_aa' },
+      { imgSrc: 'a_ab_b.png', label: 'rn?? ur crazy', x: '50%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_ab' },
+    ],
+  },
+  'chat_03_a_2_aa': { img: 'chat_03_a_2_aa.png', tap: 'chat_03_a_2_aa_end' },
+  'chat_03_a_2_aa_end': { img: 'chat_03_a_2_aa_end.png', tap: 'mall' },
+  'chat_03_a_2_ab': { img: 'chat_03_a_2_ab.png', tap: 'chat_03_a_2_ab_end' },
+  'chat_03_a_2_ab_end': { img: 'chat_03_a_2_ab_end.png', tap: 'mall' },
+
+  'chat_03_a_2_b': { img: 'chat_03_a_2_b.png', tap: 'chat_03_a_2_b1' },
+  'chat_03_a_2_b1': {
+    img: 'chat_03_a_2_b1.png',
+    buttons: [
+      { imgSrc: 'a_ab_a.png', label: 'drop the addy', x: '5%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_ba' },
+      { imgSrc: 'a_ab_b.png', label: 'rn?? ur crazy', x: '50%', y: '74%', w: '45%', h: '10%', next: 'chat_03_a_2_bb' },
+    ],
+  },
+  'chat_03_a_2_ba': { img: 'chat_03_a_2_ba.png', tap: 'chat_03_a_2_ba_end' },
+  'chat_03_a_2_ba_end': { img: 'chat_03_a_2_ba_end.png', tap: 'mall' },
+  'chat_03_a_2_bb': { img: 'chat_03_a_2_bb.png', tap: 'chat_03_a_2_bb_end' },
+  'chat_03_a_2_bb_end': { img: 'chat_03_a_2_bb_end.png', tap: 'mall' },
+
+  // 분기 B
+  'chat_03_b_1': { img: 'chat_03_b_1.png', tap: 'chat_03_b_2' },
+  'chat_03_b_2': {
+    img: 'chat_03_b_2.png',
+    buttons: [
+      { imgSrc: 'b_a.png', label: 'ok now i like u more', x: '5%', y: '74%', w: '45%', h: '10%', next: 'chat_03_b_2_a' },
+      { imgSrc: 'b_b.png', label: "i'm obsessed already", x: '50%', y: '74%', w: '45%', h: '10%', next: 'chat_03_b_2_b' },
+    ],
+  },
+  'chat_03_b_2_a': { img: 'chat_03_b_2_a.png', tap: 'chat_03_b_2_a1' },
+  'chat_03_b_2_a1': {
+    img: 'chat_03_b_2_a1.png',
+    buttons: [
+      { imgSrc: 'b_ab_ab.png', label: 'omw baby lol', x: '5%', y: '74%', w: '90%', h: '10%', next: 'chat_03_b_2_a2' },
+    ],
+  },
+  'chat_03_b_2_a2': { img: 'chat_03_b_2_a2.png', tap: 'mall' },
+  'chat_03_b_2_b': { img: 'chat_03_b_2_b.png', tap: 'chat_03_b_2_b1' },
+  'chat_03_b_2_b1': {
+    img: 'chat_03_b_2_b1.png',
+    buttons: [
+      { imgSrc: 'b_ab_ab.png', label: 'omw baby lol', x: '5%', y: '74%', w: '90%', h: '10%', next: 'chat_03_b_2_b2' },
+    ],
+  },
+  'chat_03_b_2_b2': { img: 'chat_03_b_2_b2.png', tap: 'mall' },
+
+  // 쇼핑몰
+  'mall': { img: 'mall.png', tap: 'mall0' },
+  'mall0': { img: 'mall0.png', tap: 'mall1' },
+  'mall1': { img: 'mall1.png', tap: 'mall2' },
+  'mall2': { img: 'mall2.png', tap: 'mall3' },
+  'mall3': { img: 'mall3.png', tap: 'mall4' },
+  'mall4': {
+    img: 'mall4.png',
+    buttons: [
+      { imgSrc: 'mall4a.png', label: 'follow her', x: '5%', y: '74%', w: '42%', h: '10%', next: 'mall4b1' },
+      { imgSrc: 'mall4b.png', label: 'compliment her', x: '52%', y: '74%', w: '42%', h: '10%', next: 'mall4b2' },
+    ],
+  },
+  'mall4b1': { img: 'mall4b1.png', tap: 'sure' },
+  'mall4b2': { img: 'mall4b2.png', tap: 'mall4b2_1' },
+  'mall4b2_1': { img: 'mall4b2_1.png', tap: 'mall4b2_2' },
+  'mall4b2_2': { img: 'mall4b2_2.png', tap: 'mall4b2_3' },
+  'mall4b2_3': { img: 'mall4b2_3.png', tap: 'mall4b2_4' },
+  'mall4b2_4': { img: 'mall4b2_4.png', tap: 'mall4b2_33' },
+  'mall4b2_33': { img: 'mall4b2_33.png', tap: 'sure' },
+
+  'sure': {
+    img: 'sure.png',
+    buttons: [
+      { imgSrc: 'sure_bt.png', label: "I'M SURE", x: '28%', y: '74%', w: '44%', h: '9%', next: 'sure1' },
+    ],
+  },
+  'sure1': { img: 'sure1.png', tap: 'store' },
+
+  // 보석상
+  'store': { img: 'store.png', tap: 'store1' },
+  'store1': { img: 'store1.png', tap: 'store2' },
+  'store2': { img: 'store2.png', tap: 'store3' },
+  'store3': { img: 'store3.png', tap: 'store4' },
+  'store4': { img: 'store4.png', tap: 'store5' },
+  'store5': { img: 'store5.png', tap: 'storein' },
+
+  'storein': { img: 'storein.png', tap: 'storein1' },
+  'storein1': { img: 'storein1.png', tap: 'storein2' },
+  'storein2': { img: 'storein2.png', tap: 'storein3' },
+  'storein3': { img: 'storein3.png', tap: 'storein4' },
+  'storein4': {
+    img: 'storein4.png',
+    buttons: [
+      { imgSrc: 'storein4_eye.png', label: 'pick the palette', x: '5%', y: '78%', w: '42%', h: '10%', next: 'storein4_eye1' },
+      { imgSrc: 'storein4_lip.png', label: 'pick the lipstick', x: '52%', y: '78%', w: '42%', h: '10%', next: 'storein4_lip1' },
+    ],
+  },
+  'storein4_eye1': { img: 'storein4_eye1.png', tap: 'storein4_eye2' },
+  'storein4_eye2': { img: 'storein4_eye2.png', tap: 'mall_status' },
+  'storein4_lip1': { img: 'storein4_lip1.png', tap: 'storein4_lip2' },
+  'storein4_lip2': { img: 'storein4_lip2.png', tap: 'mall_status' },
+
+  'mall_status': { img: 'mall스상태.png', tap: 'mall_status' },
+};
+
+// 엔진
+const sceneImg    = document.getElementById('scene-img');
+const btnLayer    = document.getElementById('btn-layer');
+const tapHint     = document.getElementById('tap-hint');
+const endingOv    = document.getElementById('ending-overlay');
+const endingTitle = document.getElementById('ending-title');
+
+function goToScene(id) {
+  const scene = SCENES[id];
+  if (!scene) { console.warn('씬 없음:', id); return; }
+  endingOv.classList.remove('show');
+  sceneImg.classList.remove('fade');
+  void sceneImg.offsetWidth;
+  sceneImg.src = scene.img;
+  sceneImg.classList.add('fade');
+  btnLayer.innerHTML = '';
+  btnLayer.onclick = null;
+  tapHint.style.display = 'none';
+  if (scene.ending) {
+    setTimeout(() => { endingTitle.textContent = scene.ending; endingOv.classList.add('show'); }, 600);
+    return;
+  }
+  if (scene.tap) {
+    tapHint.style.display = 'block';
+    btnLayer.onclick = () => { btnLayer.onclick = null; goToScene(scene.tap); };
+    return;
+  }
+  if (scene.buttons) {
+    scene.buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.style.left = b.x; btn.style.top = b.y;
+      btn.style.width = b.w; btn.style.height = b.h;
+      if (b.imgSrc) {
+        const img = document.createElement('img');
+        img.src = b.imgSrc; img.alt = b.label;
+        img.onerror = () => { btn.innerHTML = ''; btn.classList.add('text-btn'); btn.textContent = b.label; };
+        btn.appendChild(img);
+      } else {
+        btn.classList.add('text-btn');
+        btn.textContent = b.label;
+      }
+      btn.onclick = () => goToScene(b.next);
+      btnLayer.appendChild(btn);
+    });
+  }
+}
+
+goToScene('start');
+</script>
+</body>
+</html>
